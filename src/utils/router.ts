@@ -6,6 +6,7 @@ import {
 import { get_encoding } from "tiktoken";
 import { sessionUsageCache, Usage } from "./cache";
 import { readFile } from 'fs/promises'
+import { queryLogging } from "./queryLogging";
 
 const enc = get_encoding("cl100k_base");
 
@@ -159,6 +160,49 @@ export const router = async (req: any, _res: any, context: any) => {
       system,
       tools as Tool[]
     );
+
+    // Log the query if query logging is enabled
+    if (config.QUERY_LOGGING !== false) {
+      try {
+        // Get the last message content for preview
+        let contentPreview = '';
+        if (messages && messages.length > 0) {
+          const lastMessage = messages[messages.length - 1];
+          if (lastMessage.content) {
+            if (typeof lastMessage.content === 'string') {
+              contentPreview = lastMessage.content;
+            } else if (Array.isArray(lastMessage.content)) {
+              // For array content, get the first text part
+              const textPart = lastMessage.content.find((part: any) => part.type === 'text');
+              if (textPart) {
+                contentPreview = textPart.text;
+              }
+            }
+          }
+        }
+
+        // Get tools used
+        const toolsUsed = tools ? tools.map((tool: Tool) => tool.name) : [];
+
+        // Log the query
+        queryLogging.logMessage({
+          timestamp: new Date(),
+          method: req.method,
+          url: req.url,
+          ip: req.ip || req.headers['x-forwarded-for'] as string || req.socket.remoteAddress || 'unknown',
+          userAgent: req.headers['user-agent'] || 'unknown',
+          sessionId: req.sessionId,
+          model: req.body.model,
+          queryType: 'message',
+          contentPreview,
+          tokenCount,
+          toolsUsed,
+          userAgentDetails: req.headers['user-agent'] || 'unknown'
+        });
+      } catch (logError) {
+        req.log.error(`Error logging query: ${logError}`);
+      }
+    }
 
     let model;
     if (config.CUSTOM_ROUTER_PATH) {

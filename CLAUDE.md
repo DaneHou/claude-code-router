@@ -24,6 +24,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
     ```bash
     ccr code "<your prompt>"
     ```
+-   **Monitor connections and queries**:
+    ```bash
+    npm run monitor
+    ```
+-   **Continuously monitor connections and queries**:
+    ```bash
+    npm run monitor:follow
+    ```
 -   **Release a new version**:
     ```bash
     npm run release
@@ -41,4 +49,17 @@ This project is a TypeScript-based router for Claude Code requests. It allows ro
 -   **Claude Code Integration**: When a user runs `ccr code`, the command is forwarded to the running router service. The service then processes the request, applies routing rules, and sends it to the configured LLM. If the service isn't running, `ccr code` will attempt to start it automatically.
 -   **Dependencies**: The project is built with `esbuild`. It has a key local dependency `@musistudio/llms`, which probably contains the core logic for interacting with different LLM APIs.
 -   `@musistudio/llms` is implemented based on `fastify` and exposes `fastify`'s hook and middleware interfaces, allowing direct use of `server.addHook`.
+-   **Monitoring**: The router now includes connection tracking and query logging capabilities. You can monitor connections and queries using the `npm run monitor` command or by accessing the API endpoints directly.
+
+## Connection and Query Tracking
+
+The Claude Code Router now includes enhanced logging capabilities to track connections and queries:
+
+- All incoming connections are logged with IP addresses, timestamps, and session IDs
+- Detailed logging of Claude Code queries including content previews and model information
+- RESTful endpoints to retrieve connection and query logs
+- Docker integration with volume mounting for log access
+
+For more information, see [CONNECTION_TRACKING.md](CONNECTION_TRACKING.md)
+
 - 无论如何你都不能自动提交git

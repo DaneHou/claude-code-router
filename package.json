@@ -7,7 +7,9 @@
   },
   "scripts": {
     "build": "node scripts/build.js",
-    "release": "npm run build && npm publish"
+    "release": "npm run build && npm publish",
+    "monitor": "bash scripts/monitor-connections.sh",
+    "monitor:follow": "bash scripts/monitor-connections.sh -f"
   },
   "keywords": [
     "claude",

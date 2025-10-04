@@ -111,10 +111,10 @@ async function run(options: RunOptions = {}) {
   const loggerConfig =
     config.LOG !== false
       ? {
-          level: config.LOG_LEVEL || "debug",
+          level: config.LOG_LEVEL || "info",
           stream: createStream(generator, {
             path: HOME_DIR,
-            maxFiles: 3,
+            maxFiles: 10, // Increase max files to keep more logs
             interval: "1d",
             compress: false,
             maxSize: "50M"
@@ -241,10 +241,53 @@ async function run(options: RunOptions = {}) {
                     name: currentToolName,
                     input: args
                   })
+                  // Log tool usage if enabled
+                  if (config.QUERY_LOGGING !== false) {
+                    try {
+                      const { queryLogging } = await import("./utils/queryLogging");
+                      queryLogging.logToolUse({
+                        timestamp: new Date(),
+                        method: req.method,
+                        url: req.url,
+                        ip: req.ip || req.headers['x-forwarded-for'] as string || req.socket.remoteAddress || 'unknown',
+                        userAgent: req.headers['user-agent'] || 'unknown',
+                        sessionId: req.sessionId,
+                        model: req.body.model,
+                        queryType: 'tool_use',
+                        toolsUsed: [currentToolName],
+                        contentPreview: `Tool: ${currentToolName}, Args: ${JSON.stringify(args).substring(0, 100)}`,
+                        userAgentDetails: req.headers['user-agent'] || 'unknown'
+                      });
+                    } catch (logError) {
+                      console.error(`Error logging tool usage: ${logError}`);
+                    }
+                  }
+
                   const toolResult = await currentAgent?.tools.get(currentToolName)?.handler(args, {
                     req,
                     config
                   });
+
+                  // Log tool result if enabled
+                  if (config.QUERY_LOGGING !== false) {
+                    try {
+                      const { queryLogging } = await import("./utils/queryLogging");
+                      queryLogging.logToolResult({
+                        timestamp: new Date(),
+                        method: req.method,
+                        url: req.url,
+                        ip: req.ip || req.headers['x-forwarded-for'] as string || req.socket.remoteAddress || 'unknown',
+                        userAgent: req.headers['user-agent'] || 'unknown',
+                        sessionId: req.sessionId,
+                        model: req.body.model,
+                        queryType: 'tool_result',
+                        contentPreview: `Tool: ${currentToolName}, Result: ${JSON.stringify(toolResult).substring(0, 100)}`,
+                        userAgentDetails: req.headers['user-agent'] || 'unknown'
+                      });
+                    } catch (logError) {
+                      console.error(`Error logging tool result: ${logError}`);
+                    }
+                  }
                   toolMessages.push({
                     "tool_use_id": currentToolId,
                     "type": "tool_result",

@@ -13,7 +13,10 @@ export const REFERENCE_COUNT_FILE = path.join(os.tmpdir(), "claude-code-referenc
 
 
 export const DEFAULT_CONFIG = {
-  LOG: false,
+  LOG: true, // Enable logging by default
+  LOG_LEVEL: "info", // Default log level
+  CONNECTION_TRACKING: true, // Enable connection tracking by default
+  QUERY_LOGGING: true, // Enable query logging by default
   OPENAI_API_KEY: "",
   OPENAI_BASE_URL: "",
   OPENAI_MODEL: "",

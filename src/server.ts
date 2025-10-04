@@ -5,9 +5,22 @@ import { join } from "path";
 import fastifyStatic from "@fastify/static";
 import { readdirSync, statSync, readFileSync, writeFileSync, existsSync } from "fs";
 import { homedir } from "os";
+import { connectionTracking } from "./middleware/connectionTracking";
+import { queryLogging } from "./utils/queryLogging";
 
 export const createServer = (config: any): Server => {
   const server = new Server(config);
+
+  // Add connection tracking middleware for all routes
+  server.app.addHook("preHandler", async (req, reply) => {
+    return new Promise((resolve, reject) => {
+      const done = (err?: Error) => {
+        if (err) reject(err);
+        else resolve();
+      };
+      connectionTracking(req, reply, done).catch(reject);
+    });
+  });
 
   // Add endpoint to read config.json with access control
   server.app.get("/api/config", async (req, reply) => {
@@ -188,6 +201,46 @@ export const createServer = (config: any): Server => {
     } catch (error) {
       console.error("Failed to clear logs:", error);
       reply.status(500).send({ error: "Failed to clear logs" });
+    }
+  });
+
+  // Add endpoint to get connection tracking logs
+  server.app.get("/api/connection-logs", async (req, reply) => {
+    try {
+      const { getConnectionLogs } = await import("./middleware/connectionTracking");
+      const limit = parseInt((req.query as any).limit as string) || 100;
+      const logs = getConnectionLogs(Math.min(limit, 1000));
+      return logs;
+    } catch (error) {
+      console.error("Failed to get connection logs:", error);
+      reply.status(500).send({ error: "Failed to get connection logs" });
+    }
+  });
+
+  // Add endpoint to get query logs
+  server.app.get("/api/query-logs", async (req, reply) => {
+    try {
+      const { getLogs } = await import("./utils/queryLogging");
+      const limit = parseInt((req.query as any).limit as string) || 100;
+      const logs = getLogs(Math.min(limit, 1000));
+      return logs;
+    } catch (error) {
+      console.error("Failed to get query logs:", error);
+      reply.status(500).send({ error: "Failed to get query logs" });
+    }
+  });
+
+  // Add endpoint to clear connection and query logs
+  server.app.delete("/api/connection-logs", async (req, reply) => {
+    try {
+      const { clearConnectionLogs } = await import("./middleware/connectionTracking");
+      const { clearLogs } = await import("./utils/queryLogging");
+      clearConnectionLogs();
+      clearLogs();
+      return { success: true, message: "Connection and query logs cleared successfully" };
+    } catch (error) {
+      console.error("Failed to clear connection and query logs:", error);
+      reply.status(500).send({ error: "Failed to clear connection and query logs" });
     }
   });
 
