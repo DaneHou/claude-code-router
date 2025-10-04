@@ -9,18 +9,27 @@ export const apiKeyAuth =
     }
 
     const apiKey = config.APIKEY;
+    const exposureProtection = config.EXPOSURE_PROTECTION !== false;
+
     if (!apiKey) {
-      // If no API key is set, enable CORS for local
-      const allowedOrigins = [
-        `http://127.0.0.1:${config.PORT || 3456}`,
-        `http://localhost:${config.PORT || 3456}`,
-      ];
-      if (req.headers.origin && !allowedOrigins.includes(req.headers.origin)) {
-        reply.status(403).send("CORS not allowed for this origin");
-        return;
-      } else {
-        reply.header('Access-Control-Allow-Origin', `http://127.0.0.1:${config.PORT || 3456}`);
-        reply.header('Access-Control-Allow-Origin', `http://localhost:${config.PORT || 3456}`);
+      // When exposure protection is enabled, apply CORS restrictions
+      if (exposureProtection) {
+        // If no API key is set, enable CORS for local
+        const allowedOrigins = [
+          `http://127.0.0.1:${config.PORT || 3456}`,
+          `http://localhost:${config.PORT || 3456}`,
+        ];
+        if (req.headers.origin && !allowedOrigins.includes(req.headers.origin)) {
+          reply.status(403).send("CORS not allowed for this origin");
+          return;
+        } else {
+          reply.header('Access-Control-Allow-Origin', `http://127.0.0.1:${config.PORT || 3456}`);
+          reply.header('Access-Control-Allow-Origin', `http://localhost:${config.PORT || 3456}`);
+        }
+      }
+      // When exposure protection is disabled, skip CORS restrictions but warn
+      else {
+        console.warn("⚠️ Security warning: CORS restrictions disabled due to EXPOSURE_PROTECTION=false");
       }
       return done();
     }

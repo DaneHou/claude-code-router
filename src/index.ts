@@ -66,10 +66,18 @@ async function run(options: RunOptions = {}) {
 
   let HOST = config.HOST || "127.0.0.1";
 
-//  if (config.HOST && !config.APIKEY) {
-//    HOST = "127.0.0.1";
-//    console.warn("⚠️ API key is not set. HOST is forced to 127.0.0.1.");
-//  }
+  // Check exposure protection setting - defaults to true for security
+  const exposureProtection = config.EXPOSURE_PROTECTION !== false;
+
+  // Apply HOST restriction based on exposure protection setting
+  if (exposureProtection && !config.APIKEY && config.HOST) {
+    HOST = "127.0.0.1";
+    console.warn("⚠️ API key is not set. HOST restricted to 127.0.0.1 for security.");
+    console.warn("⚠️ To expose without API key, set EXPOSURE_PROTECTION: false in config.json");
+  } else if (!exposureProtection && !config.APIKEY) {
+    console.warn("⚠️ EXPOSURE_PROTECTION disabled. Service exposed without authentication!");
+    console.warn("⚠️ SECURITY RISK: Use only in trusted environments.");
+  }
 
   const port = config.PORT || 3456;
 

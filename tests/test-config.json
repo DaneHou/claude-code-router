@@ -1,11 +1,8 @@
 {
+  "EXPOSURE_PROTECTION": false,
+  "HOST": "0.0.0.0",
+  "PORT": 3457,
   "LOG": true,
-  "LOG_LEVEL": "info",
-  "CONNECTION_TRACKING": true,
-  "QUERY_LOGGING": true,
-  "PORT": 3456,
   "Providers": [],
-  "Router": {
-    "default": "test-model"
-  }
+  "Router": {}
 }
