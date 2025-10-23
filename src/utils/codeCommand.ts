@@ -21,6 +21,8 @@ export async function executeCodeCommand(args: string[] = []) {
     DISABLE_TELEMETRY: 'true',
     DISABLE_COST_WARNINGS: 'true',
     API_TIMEOUT_MS: String(config.API_TIMEOUT_MS ?? 600000), // Default to 10 minutes if not set
+   // Reset CLAUDE_CODE_USE_BEDROCK when running with ccr code
+    CLAUDE_CODE_USE_BEDROCK: undefined,
   };
   const settingsFlag = {
     env
@@ -63,7 +65,13 @@ export async function executeCodeCommand(args: string[] = []) {
   const argsArr = []
   for (const [argsObjKey, argsObjValue] of Object.entries(argsObj)) {
     if (argsObjKey !== '_' && argsObj[argsObjKey]) {
-      argsArr.push(`${argsObjKey.length === 1 ? '-' : '--'}${argsObjKey} ${JSON.stringify(argsObjValue)}`);
+      const prefix = argsObjKey.length === 1 ? '-' : '--';
+      // For boolean flags, don't append the value
+      if (argsObjValue === true) {
+        argsArr.push(`${prefix}${argsObjKey}`);
+      } else {
+        argsArr.push(`${prefix}${argsObjKey} ${JSON.stringify(argsObjValue)}`);
+      }
     }
   }
   const claudeProcess = spawn(

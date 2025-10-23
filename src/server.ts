@@ -5,21 +5,15 @@ import { join } from "path";
 import fastifyStatic from "@fastify/static";
 import { readdirSync, statSync, readFileSync, writeFileSync, existsSync } from "fs";
 import { homedir } from "os";
-import { connectionTracking } from "./middleware/connectionTracking";
-import { queryLogging } from "./utils/queryLogging";
+import {calculateTokenCount} from "./utils/router";
 
 export const createServer = (config: any): Server => {
   const server = new Server(config);
 
-  // Add connection tracking middleware for all routes
-  server.app.addHook("preHandler", async (req, reply) => {
-    return new Promise((resolve, reject) => {
-      const done = (err?: Error) => {
-        if (err) reject(err);
-        else resolve();
-      };
-      connectionTracking(req, reply, done).catch(reject);
-    });
+  server.app.post("/v1/messages/count_tokens", async (req, reply) => {
+    const {messages, tools, system} = req.body;
+    const tokenCount = calculateTokenCount(messages, system, tools);
+    return { "input_tokens": tokenCount }
   });
 
   // Add endpoint to read config.json with access control
